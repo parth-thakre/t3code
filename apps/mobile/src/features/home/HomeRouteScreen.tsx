@@ -52,6 +52,8 @@ import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspace
 import { WorkspaceListEmptyDetail } from "../layout/workspace/WorkspaceListEmptyDetail";
 import { WorkspaceListHeader } from "../layout/workspace/WorkspaceListHeader";
 import { buildHomeListFilterMenuItems, homeListFilterEnvironments } from "./home-list-filter-menu";
+import { FlipCoverInbox, FlipCoverListHeader, useFlipCoverHome } from "./FlipCoverInbox";
+import { ThreadUndoNotice } from "./ThreadUndoNotice";
 
 export function HomeRouteScreen() {
   const gt = useGT();
@@ -183,6 +185,8 @@ export function HomeRouteScreen() {
   if (effectiveSelection !== selection) {
     setSelection(effectiveSelection);
   }
+  const coverHome = useFlipCoverHome(catalogState.hasConnections, () => setSearchQuery(""));
+  const [coverNoticeClearance, setCoverNoticeClearance] = useState(0);
 
   if (layout.usesSplitView && !nativePrimaryColumn) {
     return (
@@ -190,6 +194,27 @@ export function HomeRouteScreen() {
         hasConnections={catalogState.hasConnections}
         onAddConnection={() => openSettings(navigation, "SettingsEnvironmentNew")}
         onStartNewTask={startNewTask}
+      />
+    );
+  }
+
+  if (coverHome.inbox) {
+    return (
+      <FlipCoverInbox
+        environments={environments}
+        onOpenThread={handleSelectThread}
+        onSettleThread={async (thread) => (await settleThread(thread)) === true}
+        onSnoozeThread={snoozeThread}
+        onShowAllThreads={coverHome.showAllThreads}
+        onOpenSettings={() => selectTab("settings")}
+        noticeClearance={coverNoticeClearance}
+        notice={
+          <ThreadUndoNotice
+            visible={visible}
+            onOpenThread={selectThreadRoute}
+            onClearanceChange={setCoverNoticeClearance}
+          />
+        }
       />
     );
   }
@@ -274,6 +299,7 @@ export function HomeRouteScreen() {
         threads={threads}
         visible={visible}
       />
+      {coverHome.allThreads ? <FlipCoverListHeader onBack={coverHome.showInbox} /> : null}
     </>
   );
 }
