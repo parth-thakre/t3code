@@ -27,6 +27,7 @@ import {
   type MobileMonoFontId,
 } from "../../../lib/fontFamilies";
 import { appAtomRegistry } from "../../../state/atom-registry";
+import { useFlipCoverScreen } from "../../../native/flip-cover-screen";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import type { Preferences } from "../../../persistence/mobile-preferences";
@@ -406,5 +407,7 @@ export function useAppearancePreferences(): AppearancePreferencesContextValue {
 
 export function useAndroidFloatingTabs() {
   const { androidNavigationStyle } = useAppearancePreferences();
-  return Platform.OS === "android" && androidNavigationStyle === "one-ui";
+  // A floating bar has no room on the Flip cover screen.
+  const { cover } = useFlipCoverScreen();
+  return Platform.OS === "android" && androidNavigationStyle === "one-ui" && !cover;
 }

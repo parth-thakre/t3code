@@ -36,6 +36,8 @@ import {
   floatingTabsBarWidth,
   floatingTabsMetrics,
 } from "./floating-workspace-tabs";
+import { FLIP_COVER_SHELF_WIDTH, useFlipCoverScreen } from "../../../native/flip-cover-screen";
+import { FlipCoverWorkspaceShelf } from "./FlipCoverWorkspaceShelf";
 
 // Matches RAIL_WIDTH in the native rail.
 export const ANDROID_WORKSPACE_RAIL_WIDTH = 72;
@@ -47,6 +49,7 @@ interface NativeNavigationProps extends ViewProps {
   readonly tabTitles: Readonly<Record<string, string>>;
   readonly expandedTabTitles: Readonly<Record<string, string>>;
   readonly newThreadTitle: string;
+  readonly iconOnly: boolean;
   readonly selectedTab: AndroidWorkspaceNavigationTab;
   readonly dark: boolean;
   readonly textScale: number;
@@ -106,6 +109,8 @@ export function AndroidWorkspaceNavigation(props: {
   const { scale, fabSize } = useAndroidControlSizing();
   const window = useWindowDimensions();
   const rail = Boolean(props.rail);
+  // On the Flip7 cover the camera band's row, left of the lenses, carries New thread instead.
+  const { cover, cameraBandHeight, cameraShelf } = useFlipCoverScreen();
   const floating = !rail && Boolean(props.floating);
   const tabs = [...visibleNavigationTabs(order, hidden, rail ? 5 : 4), "settings" as const];
   const { containerColor, indicatorColor, selectedColor, unselectedColor } =
@@ -121,6 +126,21 @@ export function AndroidWorkspaceNavigation(props: {
   const barWidth = floatingTabsBarWidth(props.paneWidth ?? window.width, insets.left);
   const metrics = floatingTabsMetrics(tabs.length, scale, fabSize, barWidth, props.fillWidth);
   if (!rail && keyboardVisible) return null;
+  if (!rail && cameraShelf) {
+    return (
+      <FlipCoverWorkspaceShelf
+        width={Math.floor(window.width * FLIP_COVER_SHELF_WIDTH)}
+        height={cameraBandHeight}
+        backgroundColor={containerColor}
+        newEnabled={connectionState.hasConnections}
+        onThreadsTab={selectedTab === "threads"}
+        onNewThread={() => {
+          Keyboard.dismiss();
+          props.onNewThread();
+        }}
+      />
+    );
+  }
 
   return (
     <View
@@ -141,6 +161,7 @@ export function AndroidWorkspaceNavigation(props: {
         tabTitles={Object.fromEntries(tabs.map((tab) => [tab, m(TAB_TITLES[tab])]))}
         expandedTabTitles={{ pullRequests: gt`Pull requests` }}
         newThreadTitle={gt`New thread`}
+        iconOnly={cover && !rail}
         selectedTab={selectedTab}
         dark={themeAppearance === "dark"}
         textScale={scale}
@@ -191,7 +212,7 @@ export function AndroidWorkspaceNavigation(props: {
                   width: metrics.pill + 2 * FLOATING_TABS.shadow,
                   height: metrics.height + 2 * FLOATING_TABS.shadow,
                 }
-              : { height: 80 * Math.max(1, scale) }
+              : { height: (cover ? 56 : 80) * Math.max(1, scale) }
         }
       />
     </View>
