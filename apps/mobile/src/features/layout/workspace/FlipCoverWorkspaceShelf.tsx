@@ -1,15 +1,19 @@
 /* oxlint-disable t3code/no-untranslated-copy -- Fork-only Flip cover UI stays English. */
+import { useAtomValue } from "@effect/atom-react";
 import { Pressable, View } from "react-native";
 
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
+import { steadyNavigationThreadShellsAtom } from "../../../state/threads";
+import { lastOpenedThread } from "../../threads/flip-cover-needs-you";
+import { useSelectWorkspaceDetail } from "./useSelectWorkspaceDetail";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 
 /**
  * The Galaxy Z Flip7 cover screen's strip left of the cameras on workspace screens. Tabs and
- * settings wait for the main screen; the cover gets New thread, or a way back to Threads when
- * another tab was open at the fold.
+ * settings wait for the main screen; the cover gets New thread (or Threads when another tab was
+ * open at the fold) plus a way back into the thread the user had open last.
  */
 export function FlipCoverWorkspaceShelf(props: {
   readonly width: number;
@@ -53,8 +57,29 @@ export function FlipCoverWorkspaceShelf(props: {
             onPress={() => selectTab("threads")}
           />
         )}
+        <LastThreadButton />
       </View>
     </View>
+  );
+}
+
+function LastThreadButton() {
+  const threads = useAtomValue(steadyNavigationThreadShellsAtom);
+  const selectDetail = useSelectWorkspaceDetail();
+  const last = lastOpenedThread(threads);
+  return (
+    <ShelfIconButton
+      label={last ? `Back to ${last.title}` : "No thread opened yet"}
+      icon="arrow.uturn.backward"
+      disabled={last === null}
+      onPress={() => {
+        if (last === null) return;
+        selectDetail({
+          name: "Thread",
+          params: { environmentId: String(last.environmentId), threadId: String(last.id) },
+        });
+      }}
+    />
   );
 }
 

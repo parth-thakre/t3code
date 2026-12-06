@@ -159,6 +159,7 @@ import { hasEnvironmentVoiceCapture } from "../voice-input/voiceDestination";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
 import { perfProbe } from "../development/perf-probe-hooks";
+import { FlipCoverComposerFrame, useFlipCoverComposer } from "./FlipCoverComposerShelf";
 import {
   useThreadSettingsSheetPresentation,
   type NavigationWithFinishTransitioning,
@@ -645,6 +646,14 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     voiceInput.state.phase === "post-processing";
   // The spoken message is the content, so Send takes the slot an empty draft gives to Stop or Resume.
   const dictationOwnsSend = isRecordingDictation || voiceInput.sendPending;
+  const flipCover = useFlipCoverComposer({
+    hasContent,
+    editingQueued: queuedEdit !== null,
+    voice: voiceInput,
+    editorRef: inputRef,
+    threadTitle: props.selectedThread.title,
+    environmentLabel: props.environmentLabel,
+  });
   const isExpanded = isFocused || settingsSheetPresentation.keepsComposerExpanded;
   const showAttachmentStrip =
     isExpanded ||
@@ -835,9 +844,11 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     inFlightThreadIdsRef.current.delete(threadKey);
     if (AsyncResult.isFailure(sent)) {
       console.error("[composer] send failed", squashAtomCommandFailure(sent));
+      flipCover.receipt(false);
       return;
     }
     if (sent.value === null) return;
+    flipCover.receipt(true);
     if (isSkillReloadCommand(draftAtSend.text) && props.projectCwd) {
       void refreshProviders({
         environmentId: props.environmentId,
@@ -983,13 +994,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       />
     ) : null;
 
-  return (
+  const composerBody = (
     <Animated.View
-      onLayout={(event) => props.onHeightChange?.(event.nativeEvent.layout.height)}
       className="px-[12px]"
       style={{
         paddingTop: 6,
-        paddingBottom: (props.bottomInset ?? 0) + THREAD_COMPOSER_BOTTOM_GUTTER,
+        paddingBottom:
+          (flipCover.shelfVisible ? 0 : (props.bottomInset ?? 0)) + THREAD_COMPOSER_BOTTOM_GUTTER,
         backgroundColor:
           Platform.OS === "android" ? themeColorWithAlpha(composerPanel, 1) : undefined,
       }}
@@ -1407,5 +1418,23 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       <VideoPreviewModal source={previewVideo} onRequestClose={closePreview} />
       <FilePreviewModal source={previewFile} onRequestClose={closePreview} />
     </Animated.View>
+  );
+
+  return (
+    <FlipCoverComposerFrame
+      composer={flipCover}
+      onHeightChange={props.onHeightChange}
+      shelfHeight={(props.bottomInset ?? 0) + THREAD_COMPOSER_BOTTOM_GUTTER + 6}
+      backgroundColor={themeColorWithAlpha(composerPanel, 1)}
+      environmentId={props.environmentId}
+      threadId={props.selectedThread.id}
+      voice={voiceInput}
+      canSend={canSend}
+      canStop={showStopAction}
+      onSend={() => void handleSend()}
+      onStop={props.onStopThread}
+    >
+      {composerBody}
+    </FlipCoverComposerFrame>
   );
 };
