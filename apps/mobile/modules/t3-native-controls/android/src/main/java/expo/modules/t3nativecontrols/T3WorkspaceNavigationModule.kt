@@ -87,6 +87,7 @@ class T3WorkspaceNavigationModule : Module() {
         view.clipChildren = !value
       }
       Prop("rail") { view: T3WorkspaceNavigationView, value: Boolean -> view.rail = value }
+      Prop("iconOnly") { view: T3WorkspaceNavigationView, value: Boolean -> view.iconOnly = value }
       Prop("dark") { view: T3WorkspaceNavigationView, value: Boolean -> view.dark = value }
       Prop("textScale") { view: T3WorkspaceNavigationView, value: Float -> view.textScale = value }
       Prop("newEnabled") { view: T3WorkspaceNavigationView, value: Boolean ->
@@ -142,6 +143,8 @@ class T3WorkspaceNavigationView(
   var selectedTab by mutableStateOf("threads")
   var rail by mutableStateOf(false)
   var floating by mutableStateOf(false)
+  // The Flip cover screen has no room for labels under the icons.
+  var iconOnly by mutableStateOf(false)
   var dark by mutableStateOf(false)
   var textScale by mutableStateOf(1f)
   var newEnabled by mutableStateOf(false)
@@ -201,8 +204,15 @@ class T3WorkspaceNavigationView(
                   NavigationBarItem(
                     selected = selectedTab == tab,
                     onClick = { onTabSelected(mapOf("tab" to tab)) },
-                    icon = { Icon(tabIconPainter(tab), contentDescription = null) },
-                    label = { Text(tabTitle(tab), fontSize = (12 * textScale).sp) },
+                    icon = {
+                      Icon(
+                        tabIconPainter(tab),
+                        contentDescription = if (iconOnly) tabTitle(tab) else null,
+                      )
+                    },
+                    label = if (iconOnly) null else {
+                      { Text(tabTitle(tab), fontSize = (12 * textScale).sp) }
+                    },
                     colors = NavigationBarItemDefaults.colors(
                       selectedIconColor = Color(selectedColor),
                       selectedTextColor = Color(selectedColor),

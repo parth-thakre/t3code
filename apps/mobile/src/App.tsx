@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Platform, StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { FlipCoverSafeAreaProvider as SafeAreaProvider } from "./native/flip-cover-screen";
 import {
   CommonActions,
   createPathConfigForStaticNavigation,
