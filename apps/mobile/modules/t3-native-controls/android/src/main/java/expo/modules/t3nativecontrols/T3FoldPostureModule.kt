@@ -22,6 +22,20 @@ class T3FoldPostureModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("T3FoldPosture")
 
+    // Samsung documents the Galaxy Z Flip cover screen as display 1. Window sizes can't tell
+    // it apart: at 480 dpi a split-screen window on the main display is the same shape.
+    // Null while there is no activity or display to ask.
+    Function("isOnCoverDisplay") {
+      val activity = appContext.currentActivity ?: return@Function null
+      val displayId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        activity.display?.displayId
+      } else {
+        @Suppress("DEPRECATION")
+        activity.windowManager.defaultDisplay.displayId
+      }
+      displayId?.let { it == 1 }
+    }
+
     View(T3FoldPostureView::class) {
       Events("onHingeChange")
     }

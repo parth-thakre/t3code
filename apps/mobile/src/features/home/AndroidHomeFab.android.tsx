@@ -31,6 +31,7 @@ import {
   useAppearancePreferences,
   useAndroidFloatingTabs,
 } from "../settings/appearance/AppearancePreferencesProvider";
+import { useFlipCoverScreen } from "../../native/flip-cover-screen";
 
 export function AndroidHomeFabLayout(props: ComponentProps<typeof SharedAndroidHomeFabLayout>) {
   const floatingTabsEnabled = useAndroidFloatingTabs();
@@ -50,6 +51,8 @@ export function AndroidHomeFabLayout(props: ComponentProps<typeof SharedAndroidH
     : fabSize;
   const workspace = useWorkspaceTabControls();
   const keyboardVisible = useSoftKeyboardShowing();
+  // A labelled FAB covers a whole row on the Flip cover; beside its cameras the shelf has New.
+  const { cover, cameraShelf } = useFlipCoverScreen();
   const scrollState = useRef({ anchor: 0, expanded: true });
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -80,6 +83,7 @@ export function AndroidHomeFabLayout(props: ComponentProps<typeof SharedAndroidH
     active &&
     suppressedCount === 0 &&
     (!props.sidebar || floatingTabsEnabled) &&
+    !cameraShelf &&
     state.hasConnections;
   const showFab = fabActive && !keyboardVisible && floatingWidth !== null;
   const fabPosition = androidHomeFabPosition(insets.bottom, props.sidebar);
@@ -118,7 +122,7 @@ export function AndroidHomeFabLayout(props: ComponentProps<typeof SharedAndroidH
         <ScrollComposeButton
           key={`${appearance.baseFontSize}:${fontScale}:${floatingWidth}`}
           size={size}
-          expanded={floatingTabsEnabled ? false : expanded}
+          expanded={floatingTabsEnabled || cover ? false : expanded}
           onPress={props.onStartNewTask}
           className="absolute"
           style={
