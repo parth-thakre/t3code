@@ -27,6 +27,8 @@ import { useThreadListNow } from "./use-thread-list-now";
 import { useAtomCommand } from "../../state/use-atom-command";
 
 import { AppBar } from "../../components/ui/AppBar";
+import { useFlipCoverScreen } from "../../native/flip-cover-screen";
+import { flipCoverHeaderTools } from "./flip-cover-header";
 import type { AppBarAction, AppBarMenu, AppBarMenuItem } from "../../components/ui/AppBar.types";
 import {
   useAdaptiveWorkspaceLayout,
@@ -161,7 +163,15 @@ export function ThreadHeader(props: {
     gitMenu && props.activityMenu
       ? { ...gitMenu, items: [...props.activityMenu.items, ...gitMenu.items] }
       : (gitMenu ?? props.activityMenu);
-  const menus = [threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);
+  const { cover } = useFlipCoverScreen();
+  const coverTools = flipCoverHeaderTools({
+    cover,
+    actions,
+    terminalMenu,
+  });
+  const menus = [threadMenu, coverTools.terminalMenu].filter(
+    (menu): menu is AppBarMenu => menu != null,
+  );
 
   const bar = (
     <AppBar
@@ -179,7 +189,7 @@ export function ThreadHeader(props: {
             }
           : undefined
       }
-      actions={actions}
+      actions={coverTools.actions}
       menus={menus}
       hideBottomBorder
     />
