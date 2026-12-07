@@ -11,6 +11,8 @@ import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 
 import { AppBar } from "../../components/ui/AppBar";
+import { useFlipCoverScreen } from "../../native/flip-cover-screen";
+import { flipCoverHeaderTools } from "./flip-cover-header";
 import type { AppBarAction, AppBarMenu } from "../../components/ui/AppBar.types";
 import {
   useAdaptiveWorkspaceLayout,
@@ -91,7 +93,15 @@ export function ThreadHeader(props: {
       },
     });
   }
-  const menus = [gitMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu !== null);
+  const { cover } = useFlipCoverScreen();
+  const coverTools = flipCoverHeaderTools({
+    cover,
+    actions,
+    terminalMenu,
+  });
+  const menus = [gitMenu, coverTools.terminalMenu].filter(
+    (menu): menu is AppBarMenu => menu !== null,
+  );
 
   return (
     <AppBar
@@ -108,7 +118,7 @@ export function ThreadHeader(props: {
             }
           : undefined
       }
-      actions={actions}
+      actions={coverTools.actions}
       menus={menus}
       hideBottomBorder
     />
