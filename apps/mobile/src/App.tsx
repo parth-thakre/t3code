@@ -49,6 +49,7 @@ import {
   useAppearancePreferences,
 } from "./features/settings/appearance/AppearancePreferencesProvider";
 import { RootStack, rootPathnameFromState, workspaceLocationFromState } from "./Stack";
+import { androidFormSheetRoutes, deferColdSheetLink } from "./lib/cold-sheet-link";
 import { I18nProvider } from "./i18n/I18nProvider";
 import { DEFAULT_LOCALE } from "./i18n/locales";
 import { appAtomRegistry } from "./state/atom-registry";
@@ -126,9 +127,24 @@ const linkingConfig = {
   screens: createPathConfigForStaticNavigation(RootStack, { initialRouteName: "Home" }) ?? {},
 } as const;
 
+const coldSheetRoutes =
+  Platform.OS === "android"
+    ? androidFormSheetRoutes(RootStack.config.screens ?? {})
+    : new Set<string>();
+
 function getAppStateFromPath(path: string, options: Parameters<typeof getStateFromPath>[1]) {
+  const linked = getStateFromPath(path, options);
+  if (
+    deferColdSheetLink(path, linked, {
+      ready: rootNavigationRef.isReady(),
+      sheetRoutes: coldSheetRoutes,
+      open: linkToAppPath,
+    })
+  ) {
+    return undefined;
+  }
   return pipe(
-    getStateFromPath(path, options),
+    linked,
     (state) => restoreDraftLinkState(state, path),
     (state) => restoreSettingsLinkState(state, settingsLinkPage()),
     takeThreadPromptLink,
