@@ -32,7 +32,7 @@ type VoiceInput = ReturnType<typeof useVoiceInputController>;
 
 /**
  * The composer on the Flip7 cover. In the full panel, while the keyboard is down, Talk,
- * Type/Send and Stop sit in the strip left of the cameras and the prompt shows only once there is
+ * Type and Stop sit in the strip left of the cameras and the prompt shows only once there is
  * a draft or the user chose to type.
  */
 export function useFlipCoverComposer(input: {
@@ -94,7 +94,6 @@ export function FlipCoverComposerFrame(props: {
   readonly voice: VoiceInput;
   readonly canSend: boolean;
   readonly canStop: boolean;
-  readonly onSend: () => void;
   readonly onStop: () => void;
 }) {
   const { composer } = props;
@@ -127,7 +126,6 @@ export function FlipCoverComposerFrame(props: {
           canSend={props.canSend}
           canStop={props.canStop}
           onType={composer.startTyping}
-          onSend={props.onSend}
           onStop={props.onStop}
         />
       ) : null}
@@ -137,8 +135,8 @@ export function FlipCoverComposerFrame(props: {
 
 /**
  * Talk starts dictation through the app's own voice input and becomes Stop; the transcript lands
- * in the prompt above, and the second button turns from Type into Send. Next opens the following
- * thread on the cover's home list.
+ * in the prompt above, whose own Send sends it. Type opens the keyboard on the prompt. Next opens
+ * the following thread on the cover's home list.
  */
 function FlipCoverComposerShelf(props: {
   readonly height: number;
@@ -150,7 +148,6 @@ function FlipCoverComposerShelf(props: {
   readonly canSend: boolean;
   readonly canStop: boolean;
   readonly onType: () => void;
-  readonly onSend: () => void;
   readonly onStop: () => void;
 }) {
   const { voice } = props;
@@ -206,10 +203,12 @@ function FlipCoverComposerShelf(props: {
             {label}
           </Text>
         </Pressable>
-        {recording ? null : props.canSend ? (
-          <ShelfIconButton label="Send message" icon="arrow.up" emphasized onPress={props.onSend} />
-        ) : (
-          <ShelfIconButton label="Type a message" icon="keyboard" onPress={props.onType} />
+        {recording ? null : (
+          <ShelfIconButton
+            label={props.canSend ? "Edit message" : "Type a message"}
+            icon="keyboard"
+            onPress={props.onType}
+          />
         )}
         {recording || props.canStop || props.canSend ? null : (
           <NextThreadButton environmentId={props.environmentId} threadId={props.threadId} />
