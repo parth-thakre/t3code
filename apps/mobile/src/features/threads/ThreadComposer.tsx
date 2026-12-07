@@ -1234,7 +1234,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       voice={voiceInput}
       canSend={canSend}
       canStop={showStopAction}
-      onSend={() => void handleSend()}
       onStop={props.onStopThread}
     >
       {composerBody}
